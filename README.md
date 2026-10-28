@@ -1,1 +1,1 @@
-# group_project_COMP3301_lego
+# group_project_COMP3301_CUBITAL
