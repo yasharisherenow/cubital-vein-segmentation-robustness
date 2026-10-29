@@ -10,22 +10,15 @@ import time
 import random
 import tensorflow as tf
 
-# Unzip the subset
-LOCAL_DATASET_PATH = "subset"
-if os.path.exists(LOCAL_DATASET_PATH):
-  shutil.rmtree(LOCAL_DATASET_PATH)
+# Extract the bundled samples using Python (works on Windows too)
+import zipfile
 
+LOCAL_DATASET_PATH = "subset"
 SUBSET_PATH = "images/subset.zip"
 
-os.system(f"unzip -qn {SUBSET_PATH} -d {LOCAL_DATASET_PATH} > /dev/null")
-for folder in glob(LOCAL_DATASET_PATH+"/*"):
-  for in_folder in glob(folder+"/*"):
-    file_name = in_folder.split("/")[2]
-    shutil.move(in_folder,os.path.join(LOCAL_DATASET_PATH, file_name))
-  
-  shutil.rmtree(folder)
-
-shutil.rmtree(os.path.join(LOCAL_DATASET_PATH, "subset"))
+if not os.path.exists(os.path.join(LOCAL_DATASET_PATH, "dataset.csv")):
+    with zipfile.ZipFile(SUBSET_PATH, "r") as archive:
+        archive.extractall(".")
 
 dataset = pd.read_csv(os.path.join(LOCAL_DATASET_PATH, "dataset.csv"), index_col=[0])
 
