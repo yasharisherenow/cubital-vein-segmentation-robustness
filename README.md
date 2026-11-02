@@ -15,6 +15,35 @@ Our original goal was to train our model but after some back and forth we decide
 We want to have an understanding of which image degradations/degradations combo is going to cause the greatest decrease vein detection performance, How worse is the model is going to become when the degradation becomes stronger, Does the order of transformations affect the results?
 
 ## How are we going to approach this?
+
 We will run the model on the clean images to establish a baseline, then we will apply the controlled degradations in to those same images and compare the resulting predictions against each other and the provided vein masks.
 
 We are also trying to implement the degradation algorithms ourselves using NP and algorithms explained in our readings rather than using the opencv filters.
+
+## Quick Start
+
+Install **Python 3.10 (64-bit)**, **Git**, and **Git LFS**.
+
+### 1. Clone the repository
+
+git clone https://github.com/yasharisherenow/group_project_COMP3301_CUBITAL.git
+cd group_project_COMP3301_CUBITAL
+
+### 2. Download the pretrained model weights
+
+git lfs install
+git lfs pull
+
+### 3. Create an environment and install dependencies
+
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+### 4. Run the existing model
+
+.\.venv\Scripts\python.exe inference.py
+
+The script automatically extracts the bundled sample dataset, loads the pretrained model, and displays ground-truth vs predicted vein segmentations from a random image in the dataset.
+
+
