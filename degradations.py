@@ -27,3 +27,14 @@ def gaussian_blur(image, sigma):
             weighted_sum = np.sum(neighbourhood * kernel)
             blurred_image[y, x] = weighted_sum
     return blurred_image
+fig, axes = plt.subplots(1, len(sigmas) + 1, figsize=(15, 5))
+axes[0].imshow(image, cmap="gray", vmin=0, vmax=255)
+axes[0].set_title("Original Image")
+axes[0].axis("off")
+for i, sigma in enumerate(sigmas, start=1):
+    blurred_image = gaussian_blur(image, sigma)
+    axes[i].imshow(blurred_image, cmap="gray", vmin=0, vmax=255)
+    axes[i].set_title(f"Blurred Image (σ={sigma})")
+    axes[i].axis("off")
+plt.tight_layout()
+plt.show()
