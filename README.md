@@ -20,7 +20,7 @@ We are also trying to implement the degradation algorithms ourselves using NP an
 
 ## Quick Start
 
-Install **Python 3.10 (64-bit)**, **Git**, and **Git LFS**.
+Install **Python 3.10**, **Git**, and **Git LFS**.
 
 ### 1. Clone the repository
 
