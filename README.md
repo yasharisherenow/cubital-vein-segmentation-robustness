@@ -6,8 +6,6 @@ We are using the pretrained models from the cubital repo and testing how the seg
 1. Gaussian Noise
 2. Gaussian Blur
 3. Contrast Reduction
-4. Resolution Reduction
-5. Motion Blur
 # Our objective
 
 Our original goal was to train our model but after some back and forth we decided not to go with that as it was out of the scope of the requirements of the project. We have now decided to focus on stress testing the existing model.
