@@ -25,17 +25,21 @@ Install **Python 3.10**, **Git**, and **Git LFS**.
 ### 1. Clone the repository
 
 git clone https://github.com/yasharisherenow/group_project_COMP3301_CUBITAL.git
+
 cd group_project_COMP3301_CUBITAL
 
 ### 2. Download the pretrained model weights
 
 git lfs install
+
 git lfs pull
 
 ### 3. Create an environment and install dependencies
 
 py -3.10 -m venv .venv
+
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
+
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
 ### 4. Run the existing model
