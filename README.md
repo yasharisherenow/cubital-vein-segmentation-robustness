@@ -5,7 +5,7 @@ For the COMP 3301 project we are investigating the [CUBITAL'S](https://github.co
 We are using the pretrained models from the cubital repo and testing how the segmentation prediction changes when the images presented to the model changes the results. The types of degradations that we are introducing to the images are: 
 1. Dead-pixel noise
 2. Hot-pixel noise
-3.Salt-and-pepper noise
+3. Salt-and-pepper noise
 # Our objective
 
 Our original goal was to train our model but after some back and forth we decided not to go with that as it was out of the scope of the requirements of the project. We have now decided to focus on stress testing the existing model.
