@@ -27,3 +27,4 @@ def gaussian_blur(image, sigma):
             weighted_sum = np.sum(neighbourhood * kernel)
             blurred_image[y, x] = weighted_sum
     return blurred_image
+
