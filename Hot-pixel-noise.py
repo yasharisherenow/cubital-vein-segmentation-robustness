@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import cv2 as cv
-path = r"C:\Users\talir\Desktop\final_dataset\nir_images\0.png"
+path =r"C:\Users\yasha\Downloads\final_dataset\final_dataset\nir_images\0.png"
 def add_hot_pixel_noise(image, noise_amount):
     result = image.copy()
     random_values = np.random.default_rng(42).random(image.shape[:2])
