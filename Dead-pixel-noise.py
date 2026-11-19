@@ -10,9 +10,11 @@ def add_dead_pixel_noise(image, noise_amount):
     return result
 
 original_image = cv.imread(path)
-noisy_image = add_dead_pixel_noise(original_image, noise_amount=0.001)
+intensities = {"low": 0.001, "medium": 0.005, "high": 0.01}
 
 cv.imshow("Original Image", original_image)
-cv.imshow("Noisy Image", noisy_image)
+for intensity, noise_amount in intensities.items():
+    noisy_image = add_dead_pixel_noise(original_image, noise_amount)
+    cv.imshow(f"Dead pixels {intensity} ({noise_amount:.1%})", noisy_image)
 cv.waitKey(0)
 cv.destroyAllWindows()

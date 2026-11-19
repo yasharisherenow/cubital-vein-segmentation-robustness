@@ -10,10 +10,10 @@ def add_hot_pixel_noise(image,noise_amount):
     result[random_values < noise_amount] = 255
     return result
 original_image = cv.imread(path)
-intensities = [0.0005, 0.001, 0.005, 0.01, 0.05]
+intensities = {"low": 0.001, "medium": 0.005, "high": 0.01}
 cv.imshow('Original Image', original_image)
-for noise_amount in intensities:
+for intensity, noise_amount in intensities.items():
     noisy_image = add_hot_pixel_noise(original_image, noise_amount)
-    cv.imshow(f'Hot pixels {noise_amount}', noisy_image)
+    cv.imshow(f'Hot pixels {intensity} ({noise_amount:.1%})', noisy_image)
 cv.waitKey(0)
 cv.destroyAllWindows()
