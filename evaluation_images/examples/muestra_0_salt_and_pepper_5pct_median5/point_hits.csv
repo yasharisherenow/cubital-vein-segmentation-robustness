@@ -1,0 +1,13 @@
+condition,nurse,predicted_class,identified,vein_score
+clean,Aleyda,2,YES,0.998363196849823
+clean,Danithsa,1,NO,0.3576834797859192
+clean,Paula,2,YES,0.7577108144760132
+noisy,Aleyda,0,NO,0.0020393652375787497
+noisy,Danithsa,0,NO,7.639004252268933e-06
+noisy,Paula,0,NO,5.528757540673723e-08
+denoised,Aleyda,2,YES,0.9993353486061096
+denoised,Danithsa,1,NO,0.09639635682106018
+denoised,Paula,2,YES,0.9514287114143372
+clean_denoised,Aleyda,2,YES,0.9996346235275269
+clean_denoised,Danithsa,1,NO,0.07951027899980545
+clean_denoised,Paula,2,YES,0.9157143235206604

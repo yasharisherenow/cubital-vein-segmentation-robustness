@@ -1,5 +1,8 @@
 .DS_Store
-subset
-edgeai/pictures
-env
-pictures
+__MACOSX/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.partial.csv

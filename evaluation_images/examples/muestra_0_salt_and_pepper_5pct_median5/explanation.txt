@@ -1,0 +1,8 @@
+muestra_0, salt-and-pepper 5%, median 5x5.
+
+Clean: 2/3 nurse points identified. A: YES; D: NO; P: YES.
+Noisy: salt-and-pepper 5%: 0/3 nurse points identified. A: NO; D: NO; P: NO.
+Denoised: noisy + median 5×5: 2/3 nurse points identified. A: YES; D: NO; P: YES.
+Median 5×5 on clean: 2/3 nurse points identified. A: YES; D: NO; P: YES.
+
+Inputs show the square image before model resize. Binary masks are the actual class-2 predictions at 512x512, with no dilation. Green overlays show the same mask. Rings and letters are display annotations only. Hits use exactly the stored point, with no tolerance radius. All four conditions match the saved per-nurse predicted classes. This single image is illustrative and does not replace the aggregate results. The older example used a 3x3 filter, so its denoised hit count can differ.

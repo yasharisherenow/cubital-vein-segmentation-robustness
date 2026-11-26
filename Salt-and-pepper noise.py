@@ -1,23 +1,34 @@
 import numpy as np
-import matplotlib.pyplot as plt
 import cv2 as cv
-path = (
-    r"C:\Users\yasha\Downloads\final_dataset"
-    r"\final_dataset\preprocessed_images\0.png"
-)
-def add_impulse_noise(image,noise_amount):
+from pathlib import Path
+path = Path(__file__).resolve().parent / "evaluation_images/hot_pixel/low/muestra_0.png"
+
+def add_impulse_noise(image, noise_amount, roi, seed=42):
     result = image.copy()
-    random_values = np.empty(image.shape[:2], dtype=np.float32)
-    cv.setRNGSeed(42)
-    cv.randu(random_values, 0, 1)
-    result[random_values < noise_amount / 2] = 0
-    result[random_values >= 1 - noise_amount / 2] = 255
+    y, x = np.where(roi)
+    count = int(round(len(y) * noise_amount))
+
+    rng = np.random.default_rng(seed)
+    selected = rng.choice(len(y), size=count, replace=False)
+    half = count // 2
+
+    black = selected[:half]
+    white = selected[half:]
+    result[y[black], x[black]] = 0
+    result[y[white], x[white]] = 255
     return result
-original_image = cv.imread(path)
-intensities = {"low": 0.001, "medium": 0.005, "high": 0.01}
-cv.imshow('Original Image', original_image)
-for intensity, noise_amount in intensities.items():
-    noisy_image = add_impulse_noise(original_image, noise_amount)
-    cv.imshow(f'Salt and pepper {intensity} ({noise_amount:.1%})', noisy_image)
-cv.waitKey(0)
-cv.destroyAllWindows()
+intensities = {"low": 0.01, "medium": 0.05, "high": 0.10}
+
+def main():
+    original_image = cv.imread(str(path), cv.IMREAD_GRAYSCALE)[0:1080, 540:1620]
+    roi = np.ones(original_image.shape, dtype=bool)
+    cv.imshow('Original Image', original_image)
+    for intensity, noise_amount in intensities.items():
+        noisy_image = add_impulse_noise(original_image, noise_amount, roi)
+        cv.imshow(f'Salt and pepper {intensity} ({noise_amount:.1%})', noisy_image)
+    cv.waitKey(0)
+    cv.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
