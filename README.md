@@ -25,6 +25,8 @@ We use **384 images annotated by three nurses**, giving 1,152 image–nurse reco
 
 Each usable annotation is represented by a fixed point derived from the nurse’s marking. Four records are excluded: three have multiple disconnected markings, and one has no marking. This leaves **1,148 usable nurse points**.
 
+Of the 384 prepared images, 382 were matched to original dataset images. Two samples, muestra_210 and muestra_383, were reconstructed from agreeing unmarked pixel values in the nurse annotation copies, as recorded in the evaluation manifest. Their original dataset image IDs remain unmatched. Both samples are included in the reported results, and this difference in source preparation is a limitation of the evaluation collection.
+
 The annotation sources are available in CUBITAL’s [validation folder](https://drive.google.com/drive/folders/1itPFfEvblAsP4ZEBzYGGOGrxNw2REc06).
 
 The prepared images are distributed across nine folders:
