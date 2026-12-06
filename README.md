@@ -27,6 +27,8 @@ Each usable annotation is represented by a fixed point derived from the nurse’
 
 Of the 384 prepared images, 382 were matched to original dataset images. Two samples, muestra_210 and muestra_383, were reconstructed from agreeing unmarked pixel values in the nurse annotation copies, as recorded in the evaluation manifest. Their original dataset image IDs remain unmatched. Both samples are included in the reported results, and this difference in source preparation is a limitation of the evaluation collection.
 
+Each reconstructed pixel required at least two annotation copies with identical grayscale values and no coloured marking at that position. Reconstruction stopped if any pixel lacked that agreement or if unmarked grayscale copies disagreed. No interpolation or estimated pixel values were used.
+
 The annotation sources are available in CUBITAL’s [validation folder](https://drive.google.com/drive/folders/1itPFfEvblAsP4ZEBzYGGOGrxNw2REc06).
 
 The prepared images are distributed across nine folders:
@@ -89,6 +91,8 @@ The noise functions are defined in `Dead-pixel-noise.py`, `Hot-pixel-noise.py`, 
 | Medium | 5% |
 | High | 10% |
 
+Pixels are selected without replacement across the entire model-input square, including its background. The percentage describes pixels selected for replacement; fewer pixels may actually change if some already have the replacement value. Salt-and-pepper noise divides the selected pixels approximately equally between black and white. Each variant starts from the clean image.
+
 The completed runs use 5 × 5 median filtering at these noise levels.
 
 The original experiment used seed `42` to derive a fixed seed for each image and test combination. Those existing seeds are now stored in the nine `*_seed` columns in `evaluation_set.csv`; the simplified script reads them directly. Noisy and denoised images are generated in memory; the stored clean images are preserved.
@@ -96,6 +100,13 @@ The original experiment used seed `42` to derive a fixed seed for each image and
 This produces **3,456 noisy variants** (384 images × 3 noise types × 3 intensities), each paired with its denoised version. Every combination is evaluated against the same **1,148 usable nurse points**. The detailed CSV repeats each nurse record once per combination; pooled summaries count these repeated point trials separately from unique nurse points.
 
 ## How we measure performance
+
+Each reference point is the centroid of the nurse's marking: the average x and y coordinates of its pixels. Missing markings and markings with multiple disconnected components are excluded. For the 1080 × 1080 input region, the original coordinates are converted to the 512 × 512 model coordinates as follows:
+
+```text
+model_x = round((original_x - 540) * 512 / 1080)
+model_y = round(original_y * 512 / 1080)
+```
 
 For each usable nurse point, we check the model’s predicted class at its corresponding location:
 
@@ -203,6 +214,8 @@ Paths are near the top of `clean_nurse_baseline.py`, and `median_size` is near t
 
 Source annotation archives and original-dataset paths in the CSVs record provenance. They are not needed to rerun inference on the prepared images. The clean baseline CSV retains the folder noise amounts from its original run; `noise_applied=false` confirms those inputs were clean. Current noise settings are 1%, 5%, and 10%.
 
+Detailed results record `image_sha256`, calculated from the input image's file bytes. Summary results record `model_sha256`, calculated from the SavedModel graph and variable files. These hashes identify the inputs and model associated with the results.
+
 ## Original data-preparation scripts
 
 The following scripts were restored from the November 23 preparation work:
@@ -264,6 +277,8 @@ The 384 prepared images and nurse coordinates are included in this repository. T
 ```powershell
 .\.venv\Scripts\python.exe -B clean_nurse_baseline.py
 ```
+
+This runs the released model on all 384 prepared clean images and checks its predictions at the nurse-selected points. Four annotations are excluded, leaving 1,148 usable points. Detailed results are saved to `evaluation_images/clean_baseline_results.csv`, and summaries to `evaluation_images/clean_baseline_summary.csv`. The recorded baseline identified 496 points, giving a hit rate of 43.21%.
 
 ### 6. Run the stress test on the GPU
 
