@@ -1,12 +1,13 @@
 import argparse
 import csv
+import hashlib
 import runpy
 from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
 
-from clean_nurse_baseline import IMAGE_SIZE, PROJECT_ROOT, VEIN_LABEL, read_csv, score_point
+from clean_nurse_baseline import IMAGE_SIZE, PROJECT_ROOT, VEIN_LABEL, hash_model, read_csv, score_point
 
 from denoising import denoise_image, median_size
 
@@ -51,7 +52,7 @@ def point_prediction(point, labels, scores):
     predicted_class, identified = score_point(labels, x, y)
     return dict(predicted_class=predicted_class, identified=identified, vein_score=float(scores[y, x, VEIN_LABEL]))
 
-def summarize(results, median_size):
+def summarize(results, median_size, model_sha256):
     cohorts = [("overall", "all", results)]
     for key in ("nurse", "degradation", "intensity"):
         for value in sorted({row[key] for row in results}):
@@ -85,11 +86,11 @@ def summarize(results, median_size):
                 clean_hits_lost=sum(r["clean_identified"] == "YES" and r[f"{condition}_identified"] == "NO" for r in valid),
                 new_hits=sum(r["clean_identified"] == "NO" and r[f"{condition}_identified"] == "YES" for r in valid),
                 restored_clean_hits=sum(r["clean_identified"] == "YES" and r["noisy_identified"] == "NO" and r["denoised_identified"] == "YES" for r in valid) if condition == "denoised" else "",
-                median_size=median_size if condition == "denoised" else "", global_seed=42,
+                median_size=median_size if condition == "denoised" else "", model_sha256=model_sha256, global_seed=42,
             ))
     return summary
 
-def summarize_control(results, median_size):
+def summarize_control(results, median_size, model_sha256):
     cohorts = [("overall", "all", results)]
     for nurse in ("Aleyda", "Danithsa", "Paula"):
         rows = [row for row in results if row["nurse"] == nurse]
@@ -109,17 +110,17 @@ def summarize_control(results, median_size):
                 clean_hits_lost=sum(r["clean_identified"] == "YES" and r[f"{condition}_identified"] == "NO" for r in valid),
                 new_hits=sum(r["clean_identified"] == "NO" and r[f"{condition}_identified"] == "YES" for r in valid),
                 retained_clean_hits=sum(r["clean_identified"] == "YES" and r[f"{condition}_identified"] == "YES" for r in valid),
-                added_noise_fraction=0, median_size=median_size if condition == "clean_denoised" else "",
+                added_noise_fraction=0, median_size=median_size if condition == "clean_denoised" else "", model_sha256=model_sha256,
             ))
     return summary
 
-def run_clean_denoised_control(manifest, groups, predict, args):
+def run_clean_denoised_control(manifest, groups, predict, args, model_sha256):
     fields = [
         'image_id', 'nurse_sample', 'nurse', 'point_status',
         'original_x', 'original_y', 'model_x', 'model_y',
         'added_noise_fraction', 'median_size', 'changed_filter_pixels', 'clean_predicted_class',
         'clean_identified', 'clean_vein_score', 'clean_denoised_predicted_class', 'clean_denoised_identified',
-        'clean_denoised_vein_score', 'filter_change', 'excluded_reason', 'input_image',
+        'clean_denoised_vein_score', 'filter_change', 'excluded_reason', 'input_image', 'image_sha256',
         'roi_y_start', 'roi_y_stop_exclusive', 'roi_x_start',
         'roi_x_stop_exclusive',
     ]
@@ -132,6 +133,7 @@ def run_clean_denoised_control(manifest, groups, predict, args):
         writer.writeheader()
         for index, image in enumerate(manifest, 1):
             encoded = (PROJECT_ROOT / image["input_image"]).read_bytes()
+            image_sha256 = hashlib.sha256(encoded).hexdigest()
             clean = tf.io.decode_png(encoded, channels=1).numpy()[:, :, 0]
             bounds = roi_bounds(image)
             filtered = denoise_image(clean, bounds, args.median_size)
@@ -140,7 +142,7 @@ def run_clean_denoised_control(manifest, groups, predict, args):
             for point in groups[image["image_id"]]:
                 row = {key: point.get(key, image.get(key, "")) for key in fields}
                 row.update(added_noise_fraction=0, median_size=args.median_size, changed_filter_pixels=changed,
-                           input_image=image["input_image"],
+                           input_image=image["input_image"], image_sha256=image_sha256,
                            excluded_reason="" if point["point_status"] == "valid_point" else point["point_status"])
                 for condition, (labels, scores) in zip(("clean", "clean_denoised"), predictions):
                     measured = point_prediction(point, labels, scores)
@@ -151,7 +153,7 @@ def run_clean_denoised_control(manifest, groups, predict, args):
             stream.flush()
             if index % 20 == 0 or index == len(manifest):
                 print(f"[{index}/{len(manifest)}] control images complete", flush=True)
-    summary = summarize_control(results, args.median_size)
+    summary = summarize_control(results, args.median_size, model_sha256)
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     partial_summary = args.summary.with_suffix(".partial.csv")
     with partial_summary.open("w", encoding="utf-8", newline="") as stream:
@@ -198,6 +200,7 @@ def main():
         groups[image_id].append(point)
 
     saved_model = PROJECT_ROOT / "edgeai/models/unet_multi"
+    model_sha256 = hash_model(saved_model)
     with tf.device(device):
         model = tf.saved_model.load(str(saved_model))
     signature = model.signatures["serving_default"]
@@ -210,7 +213,7 @@ def main():
         return output
 
     if args.clean_denoised_only:
-        run_clean_denoised_control(manifest, groups, predict, args)
+        run_clean_denoised_control(manifest, groups, predict, args, model_sha256)
         return
     conditions = []
     for noise in NOISE_FUNCTIONS:
@@ -226,7 +229,7 @@ def main():
         'original_y', 'model_x', 'model_y', 'clean_predicted_class',
         'clean_identified', 'clean_vein_score', 'noisy_predicted_class', 'noisy_identified',
         'noisy_vein_score', 'denoised_predicted_class', 'denoised_identified', 'denoised_vein_score',
-        'noise_change', 'denoising_change', 'excluded_reason', 'input_image',
+        'noise_change', 'denoising_change', 'excluded_reason', 'input_image', 'image_sha256',
         'roi_y_start', 'roi_y_stop_exclusive', 'roi_x_start',
         'roi_x_stop_exclusive',
     ]
@@ -238,6 +241,7 @@ def main():
         writer.writeheader()
         for index, image in enumerate(manifest, 1):
             encoded = (PROJECT_ROOT / image["input_image"]).read_bytes()
+            image_sha256 = hashlib.sha256(encoded).hexdigest()
             clean = tf.io.decode_png(encoded, channels=1).numpy()[:, :, 0]
             bounds = roi_bounds(image)
             y0, y1, x0, x1 = bounds
@@ -267,6 +271,7 @@ def main():
                         roi_pixels=(y1 - y0) * (x1 - x0),
                         median_size=args.median_size,
                         input_image=image['input_image'],
+                        image_sha256=image_sha256,
                         excluded_reason='' if point['point_status'] == 'valid_point' else point['point_status'],
                     )
                     row.update({f"clean_{key}": value for key, value in clean_predictions[point["nurse"]].items()})
@@ -281,7 +286,7 @@ def main():
                 print(f"[{index}/384] completed {index * len(conditions)}/{total_combinations} combinations", flush=True)
     partial.replace(args.results)
 
-    summary = summarize(results, args.median_size)
+    summary = summarize(results, args.median_size, model_sha256)
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     partial_summary = args.summary.with_suffix(".partial.csv")
     with partial_summary.open("w", encoding="utf-8", newline="") as stream:

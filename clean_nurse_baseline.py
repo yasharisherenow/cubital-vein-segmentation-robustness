@@ -1,4 +1,5 @@
 import csv
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,17 @@ def score_point(labels, model_x, model_y):
         identified = "NO"
     return predicted_class, identified
 
+def hash_model(saved_model):
+    digest = hashlib.sha256()
+    paths = [
+        saved_model / "saved_model.pb",
+        *sorted((saved_model / "variables").glob("*")),
+    ]
+    for path in paths:
+        digest.update(path.relative_to(saved_model).as_posix().encode("utf-8"))
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
 def main():
     images = read_csv(manifest_path)
     nurses = read_csv(nurse_path)
@@ -37,6 +49,7 @@ def main():
         grouped[image_id].append(row)
 
     saved_model = PROJECT_ROOT / "edgeai/models/unet_multi"
+    model_sha256 = hash_model(saved_model)
     print("Loading model once; starting clean inference...", flush=True)
     model = tf.saved_model.load(str(saved_model))
     predict = model.signatures["serving_default"]
@@ -45,7 +58,7 @@ def main():
         'degradation', 'intensity', 'assigned_noise_amount', 'noise_applied',
         'point_status', 'original_x', 'original_y', 'model_x',
         'model_y', 'predicted_class', 'identified', 'vein_score',
-        'excluded_reason', 'input_image',
+        'excluded_reason', 'input_image', 'image_sha256',
     ]
     results_path.parent.mkdir(parents=True, exist_ok=True)
     partial = results_path.with_suffix(".partial.csv")
@@ -66,7 +79,12 @@ def main():
             labels = np.argmax(scores, axis=-1)
             for nurse in grouped[image["image_id"]]:
                 result = {field: nurse.get(field, "") for field in fields}
-                result.update(condition="clean", noise_applied="false", input_image=image["input_image"])
+                result.update(
+                    condition="clean",
+                    noise_applied="false",
+                    input_image=image["input_image"],
+                    image_sha256=hashlib.sha256(encoded).hexdigest(),
+                )
                 if nurse["point_status"] == "valid_point":
                     x, y = int(nurse["model_x"]), int(nurse["model_y"])
                     predicted_class, identified = score_point(labels, x, y)
@@ -104,6 +122,7 @@ def main():
             'identified_no': misses,
             'excluded': excluded,
             'point_hit_rate_percent': 100 * hits / (hits + misses) if hits + misses else '',
+            'model_sha256': model_sha256,
             'roi': 'rows 0:1080; columns 540:1620; resize 512x512',
             'scoring': 'YES iff predicted class is 2 at the fixed nurse point; no tolerance radius',
         })
