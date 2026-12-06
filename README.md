@@ -201,6 +201,25 @@ Paths are near the top of `clean_nurse_baseline.py`, and `median_size` is near t
 
 Source annotation archives and original-dataset paths in the CSVs record provenance. They are not needed to rerun inference on the prepared images. The clean baseline CSV retains the folder noise amounts from its original run; `noise_applied=false` confirms those inputs were clean. Current noise settings are 1%, 5%, and 10%.
 
+## Original data-preparation scripts
+
+The following scripts were restored from the November 23 preparation work:
+
+| File | Purpose |
+|---|---|
+| `match_nurse_evaluation.py` | Match nurse-annotated images to clean dataset originals |
+| `prepare_nurse_evaluation.py` | Prepare the 384 inputs, apply grayscale and CLAHE, and reconstruct the two unmatched frames |
+| `overlap_nurse_point_test.py` | Extract and validate nurse-mark centroids, convert coordinates, and run the earlier point-based experiment |
+| `roi_nurse_point_test.py` | Support the earlier ROI noise and point-scoring experiment |
+| `nurse_noise_reduction.py` | Provide inference and image-output helpers for the earlier experiment |
+| `nurse_reference.py` | Support the initial nurse-reference comparison |
+
+These files preserve the historical preparation workflow. They retain the
+original folder assumptions and earlier experiment settings. Some imports
+refer to other historical files, so they are not a standalone runnable package.
+
+For the final 5 × 5 median-filter experiment, follow the Quick start below.
+
 ## Quick start
 
 Install **Python 3.10**, **Git**, and **Git LFS**.
