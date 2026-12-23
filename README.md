@@ -1,29 +1,29 @@
-# CUBITAL Vein Detection Stress Testing
+# CUBITAL Vein Segmentation Robustness
 
 **Paper:** [How Robust Is CUBITAL to Pixel Noise?](CUBITAL_Paper.pdf) (PDF)
 
-For our COMP 3301 project, we are investigating how image degradation affects the pretrained vein detection model released by [CUBITAL](https://github.com/EdwinTSalcedo/CUBITAL).
+This repository evaluates the robustness of the pretrained vein-segmentation model released by [CUBITAL](https://github.com/EdwinTSalcedo/CUBITAL) under controlled pixel noise and median filtering.
 
-We focus on this question:
+The study addresses the following research question:
 
-**Does the model still identify a nurse’s selected venipuncture location when the input image becomes noisy, and does noise reduction help recover it?**
+**How does pixel noise affect vein predictions at nurse-selected venipuncture locations, and to what extent does median filtering recover agreement at those locations?**
 
-## Our objective
+## Research objective
 
-We are stress testing the existing model rather than training a new one.
+The experiment assesses input robustness using the released model without retraining.
 
-We compare its predictions under four conditions:
+Predictions are compared under four conditions:
 
 1. Clean input.
 2. Input with controlled noise.
 3. The same noisy input after noise reduction.
 4. Clean input after the same median filter, without adding noise.
 
-The model and nurse reference locations stay fixed throughout the comparison.
+Model weights and nurse reference coordinates remain fixed across conditions.
 
 ## Evaluation dataset
 
-We use **384 images annotated by three nurses**, giving 1,152 image–nurse records.
+The evaluation collection contains **384 images annotated by three nurses**, yielding 1,152 image–nurse records.
 
 Each usable annotation is represented by a fixed point derived from the nurse’s marking. Four records are excluded: three have multiple disconnected markings, and one has no marking. This leaves **1,148 usable nurse points**.
 
@@ -55,15 +55,15 @@ evaluation_images/
 
 The stored images remain clean, meaning no artificial noise has been applied. They already include grayscale conversion and CLAHE preprocessing.
 
-## Model and experiment
+## Model and experimental protocol
 
-We use the released TensorFlow SavedModel at:
+Inference uses the released TensorFlow SavedModel at:
 
 ```text
 edgeai/models/unet_multi/
 ```
 
-The active default is a **5 × 5 median filter**, for both the noisy-image experiment and the clean-filter control. The filter is defined in `denoising.py`; `stress-test.py` imports it for both experiments. Both runs have completed and are saved in separate `_median5` files.
+Both the noisy-image experiment and the clean-filter control use a **5 × 5 median filter** by default. The filter is defined in `denoising.py` and imported by `stress-test.py` for both experimental modes. Completed outputs are stored in separate `_median5` files.
 
 The model’s input region is the central square of the original image:
 
@@ -71,7 +71,7 @@ The model’s input region is the central square of the original image:
 - Columns: `540:1620`.
 - Resized model input: `512 × 512`.
 
-For each image, we run clean inference once, then test all three noise types at all three intensities:
+For each image, clean inference is run once before evaluating all three noise types at all three intensities:
 
 1. **Clean:** inference on the prepared clean image.
 2. **Noisy:** apply each degradation/intensity combination inside the input region, then run inference.
@@ -97,11 +97,11 @@ Pixels are selected without replacement across the entire model-input square, in
 
 The completed runs use 5 × 5 median filtering at these noise levels.
 
-The original experiment used seed `42` to derive a fixed seed for each image and test combination. Those existing seeds are now stored in the nine `*_seed` columns in `evaluation_set.csv`; the simplified script reads them directly. Noisy and denoised images are generated in memory; the stored clean images are preserved.
+The experiment used global seed `42` to derive a fixed seed for each image and test combination. These seeds are stored in the nine `*_seed` columns in `evaluation_set.csv` and read directly by the runner. Noisy and denoised images are generated in memory; the stored clean images are preserved.
 
 This produces **3,456 noisy variants** (384 images × 3 noise types × 3 intensities), each paired with its denoised version. Every combination is evaluated against the same **1,148 usable nurse points**. The detailed CSV repeats each nurse record once per combination; pooled summaries count these repeated point trials separately from unique nurse points.
 
-## How we measure performance
+## Evaluation metric
 
 Each reference point is the centroid of the nurse's marking: the average x and y coordinates of its pixels. Missing markings and markings with multiple disconnected components are excluded. For the 1080 × 1080 input region, the original coordinates are converted to the 512 × 512 model coordinates as follows:
 
@@ -110,7 +110,7 @@ model_x = round((original_x - 540) * 512 / 1080)
 model_y = round(original_y * 512 / 1080)
 ```
 
-For each usable nurse point, we check the model’s predicted class at its corresponding location:
+Each usable nurse point is scored using the model’s predicted class at its corresponding location:
 
 - **YES:** the model predicts vein.
 - **NO:** the model predicts another class.
@@ -122,13 +122,13 @@ Nurse-point hit rate (%) =
     points identified as vein / usable nurse points × 100
 ```
 
-We use the same points and denominator for clean, noisy, and denoised predictions. Changes are reported in **percentage points relative to the clean baseline**.
+Clean, noisy and denoised predictions use the same reference points and denominator within each comparison. Changes are reported in **percentage points relative to the clean baseline**.
 
 This measures whether nurses’ selected locations remain identified. It does not measure the correctness of the entire predicted vein mask, so it is not IoU or Dice.
 
-## Current 5 × 5 results
+## Results: 5 × 5 median filtering
 
-Both main-script experiments have completed on the RTX 4060 using the same 384 clean source images, model weights, nurse points, and saved noise seeds. Denoising uses a **5 × 5 median filter** across the original-resolution model-input square before resizing.
+Both experimental modes were completed on an RTX 4060 using the same 384 clean source images, model weights, nurse points and saved noise seeds. Denoising applies a **5 × 5 median filter** across the original-resolution model-input square before resizing.
 
 | Condition | Identified / usable point trials | Nurse-point hit rate |
 |---|---:|---:|
@@ -183,11 +183,11 @@ For this image, the clean, noisy, denoised, and filtered-clean hit counts are **
 
 CUBITAL reports approximately **83% agreement** with nurse annotations. Its [validation notebook](https://github.com/EdwinTSalcedo/CUBITAL/blob/master/notebooks/Validation_with_Nurse%27s_annotations_PyTorch_version.ipynb) calculates the fraction of nurse-marked pixels covered by predicted vein pixels.
 
-Our current experiment uses a fixed-point hit rate and the publicly released deployment model. **Our percentages are not directly comparable with their reported 83%.**
+This evaluation uses a fixed-point hit rate and the publicly released deployment model. **The reported nurse-point hit rates are not directly comparable with CUBITAL’s reported 83%.**
 
-We could not reproduce that experiment because its required `modelo_final.pth` checkpoint and original validation-image archive were not available in the public repository or shared Drive. The notebook’s red-only annotation filter also fails to extract Danithsa’s downloaded markings.
+The original validation experiment could not be reproduced because its required `modelo_final.pth` checkpoint and original validation-image archive were not available in the public repository or shared Drive materials used for this study. The notebook’s red-only annotation filter also fails to extract Danithsa’s downloaded markings.
 
-We have not verified whether the 384 underlying images appeared in model training. These results therefore describe robustness on this evaluation collection, without establishing performance on an independently held-out dataset.
+Training-set membership of the 384 underlying images has not been verified. The results therefore characterize robustness on this evaluation collection without establishing performance on an independently held-out dataset.
 
 ## Files used by the experiment
 
@@ -214,13 +214,13 @@ Relative paths inside the CSVs are resolved from the project root. The canonical
 
 Paths are near the top of `clean_nurse_baseline.py`, and `median_size` is near the top of `denoising.py`. The nine seed columns in `evaluation_set.csv` preserve the noise patterns used for the saved results.
 
-Source annotation archives and original-dataset paths in the CSVs record provenance. They are not needed to rerun inference on the prepared images. The clean baseline CSV retains the folder noise amounts from its original run; `noise_applied=false` confirms those inputs were clean. Current noise settings are 1%, 5%, and 10%.
+Source annotation archives and original-dataset paths in the CSVs record provenance. They are not needed to rerun inference on the prepared images. The clean baseline CSV retains the folder noise amounts from its original run; `noise_applied=false` confirms those inputs were clean. The experimental noise settings are 1%, 5%, and 10%.
 
 Detailed results record `image_sha256`, calculated from the input image's file bytes. Summary results record `model_sha256`, calculated from the SavedModel graph and variable files. These hashes identify the inputs and model associated with the results.
 
-## Original data-preparation scripts
+## Historical data-preparation scripts
 
-The following scripts were restored from the November 23 preparation work:
+The following scripts preserve the earlier source-matching and annotation-preparation workflow:
 
 | File | Purpose |
 |---|---|
@@ -235,7 +235,7 @@ These files preserve the historical preparation workflow. They retain the
 original folder assumptions and earlier experiment settings. Some imports
 refer to other historical files, so they are not a standalone runnable package.
 
-For the final 5 × 5 median-filter experiment, follow the Quick start below.
+The Quick start below describes the reported 5 × 5 median-filter experiment.
 
 ## Quick start
 
@@ -244,8 +244,8 @@ Install **Python 3.10**, **Git**, and **Git LFS**.
 ### 1. Clone the repository
 
 ```powershell
-git clone https://github.com/yasharisherenow/group_project_COMP3301_CUBITAL.git
-cd group_project_COMP3301_CUBITAL
+git clone https://github.com/yasharisherenow/cubital-vein-segmentation-robustness.git
+cd cubital-vein-segmentation-robustness
 ```
 
 ### 2. Download the model weights
@@ -306,7 +306,7 @@ The full-grid and clean-control modes write separate output files. `--median-siz
 
 On Windows, the GPU workflow uses TensorFlow’s CUDA build inside WSL2; see the [official TensorFlow installation instructions](https://www.tensorflow.org/install/pip). The Windows CPU environment remains separate.
 
-This GPU environment is already installed on the development machine. To create it on another machine with WSL2, an NVIDIA GPU and compatible drivers, run inside WSL2:
+The recorded GPU runs used the following environment. To create it on a machine with WSL2, an NVIDIA GPU and compatible drivers, run inside WSL2:
 
 ```bash
 uv venv --python 3.10 ~/.venvs/cubital-tf215-gpu
