@@ -1,5 +1,7 @@
 # CUBITAL Vein Detection Stress Testing
 
+**Paper:** [How Robust Is CUBITAL to Pixel Noise?](CUBITAL_Paper.pdf) (PDF)
+
 For our COMP 3301 project, we are investigating how image degradation affects the pretrained vein detection model released by [CUBITAL](https://github.com/EdwinTSalcedo/CUBITAL).
 
 We focus on this question:
