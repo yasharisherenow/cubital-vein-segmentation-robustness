@@ -179,6 +179,20 @@ The saved `muestra_0` example uses GPU inference, its saved 5% salt-and-pepper s
 
 For this image, the clean, noisy, denoised, and filtered-clean hit counts are **2/3, 0/3, 2/3, and 2/3**. White mask pixels and green overlays show class-2 predictions. Coloured rings show the fixed nurse points and are added only for display. All four conditions match the saved predicted classes. These are individual-image results, not the aggregate hit rates.
 
+Rebuild both comparison layouts from the retained input PNGs, binary masks and point scores:
+
+```powershell
+.\.venv\Scripts\python.exe -B generate_example_figure.py
+```
+
+The generator checks the prepared clean crop, the saved noise seed, the 5 × 5 filter transformations and all 12 mask/point outcomes. It writes `four_columns.jpg` and `four_rows.jpg` to a separate `rebuilt/` subfolder within the example directory. It uses the retained predictions without model inference or changes to the saved result CSVs.
+
+Use `--output-dir` to select another destination, or validate the retained example without writing figures:
+
+```powershell
+.\.venv\Scripts\python.exe -B generate_example_figure.py --check-only
+```
+
 ## Relationship to CUBITAL’s reported 83%
 
 CUBITAL reports approximately **83% agreement** with nurse annotations. Its [validation notebook](https://github.com/EdwinTSalcedo/CUBITAL/blob/master/notebooks/Validation_with_Nurse%27s_annotations_PyTorch_version.ipynb) calculates the fraction of nurse-marked pixels covered by predicted vein pixels.
@@ -202,6 +216,7 @@ Training-set membership of the 384 underlying images has not been verified. The 
 | `stress-test.py` | Run inference, score nurse points, and save the full noise grid or clean-filter control |
 | `denoising.py` | Apply the shared 5 × 5 median filter to noisy or clean model-input images |
 | `plot_stress_test_results.py` | Generate the five final JPG charts from saved 5 × 5 summary CSVs |
+| `generate_example_figure.py` | Validate and redraw the four-condition muestra_0 comparison from retained inputs, masks and point scores |
 | `evaluation_images/examples/` | Saved example inputs, vein masks, nurse markings, comparison JPGs, and point scores |
 | `evaluation_images/clean_baseline_results.csv` | Detailed clean results |
 | `evaluation_images/clean_baseline_summary.csv` | Grouped clean results |
@@ -220,7 +235,7 @@ Detailed results record `image_sha256`, calculated from the input image's file b
 
 ## Historical data-preparation scripts
 
-The following scripts preserve the earlier source-matching and annotation-preparation workflow:
+The following scripts preserve the earlier source-matching and annotation-preparation workflow. They are **historical reference files**, not entrypoints for the reported experiment. See [HISTORICAL.md](HISTORICAL.md) for their dependencies and incompatible output assumptions.
 
 | File | Purpose |
 |---|---|
@@ -231,9 +246,9 @@ The following scripts preserve the earlier source-matching and annotation-prepar
 | `nurse_noise_reduction.py` | Provide inference and image-output helpers for the earlier experiment |
 | `nurse_reference.py` | Support the initial nurse-reference comparison |
 
-These files preserve the historical preparation workflow. They retain the
-original folder assumptions and earlier experiment settings. Some imports
-refer to other historical files, so they are not a standalone runnable package.
+These files retain original folder assumptions and earlier experiment settings. `nurse_noise_reduction.py` and `nurse_reference.py` import the unavailable `baseline.py`. The older ROI experiments default to different noise levels and a 3 × 3 filter.
+
+`prepare_nurse_evaluation.py` can replace the current manifest with an older layout. It now exits before making changes unless explicitly opted into the historical workflow with `--allow-historical-overwrite`. That flag is for archival use in a separate checkout, not the quick start below.
 
 The Quick start below describes the reported 5 × 5 median-filter experiment.
 
@@ -255,7 +270,7 @@ git lfs install
 git lfs pull
 ```
 
-### 3. Install dependencies
+### 3. Install the Windows CPU environment
 
 ```powershell
 py -3.10 -m venv .venv
@@ -263,7 +278,33 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 4. Check the evaluation inputs
+### 4. Optional: install the WSL2 GPU environment
+
+The recorded GPU runs used TensorFlow inside WSL2 with an NVIDIA GPU and compatible drivers. Follow the [TensorFlow WSL2 requirements](https://www.tensorflow.org/install/pip#windows-wsl2) before creating the GPU environment. The Windows CPU environment remains separate.
+
+Inside WSL2, install `uv` using its [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source "$HOME/.local/bin/env"
+```
+
+Create the environment with the versions used for the recorded runs:
+
+```bash
+uv venv --python 3.10 ~/.venvs/cubital-tf215-gpu
+uv pip install --python ~/.venvs/cubital-tf215-gpu/bin/python 'tensorflow[and-cuda]==2.15.0.post1' 'numpy==1.23.5' 'opencv-python-headless==4.8.0.76' 'matplotlib==3.7.1'
+```
+
+Confirm that TensorFlow detects the GPU:
+
+```bash
+~/.venvs/cubital-tf215-gpu/bin/python -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
+```
+
+The GPU commands below use this environment. Run them inside WSL2 from the repository directory.
+
+### 5. Check the evaluation inputs
 
 The following must be available locally before running the nurse evaluation:
 
@@ -274,17 +315,31 @@ The following must be available locally before running the nurse evaluation:
 
 The 384 prepared images and nurse coordinates are included in this repository. The original annotation archives are linked above for reference and are not required for these runs.
 
-### 5. Run the clean baseline
+### 6. Run the clean baseline
+
+Windows CPU:
 
 ```powershell
 .\.venv\Scripts\python.exe -B clean_nurse_baseline.py
 ```
 
+WSL2 GPU environment:
+
+```bash
+~/.venvs/cubital-tf215-gpu/bin/python -B clean_nurse_baseline.py
+```
+
 This runs the released model on all 384 prepared clean images and checks its predictions at the nurse-selected points. Four annotations are excluded, leaving 1,148 usable points. Detailed results are saved to `evaluation_images/clean_baseline_results.csv`, and summaries to `evaluation_images/clean_baseline_summary.csv`. The recorded baseline identified 496 points, giving a hit rate of 43.21%.
 
-### 6. Run the stress test on the GPU
+### 7. Run the full noise grid
 
-Inside WSL2, from the project directory, use the GPU environment described in Step 8:
+Windows CPU:
+
+```powershell
+.\.venv\Scripts\python.exe -B stress-test.py --median-size 5
+```
+
+WSL2 GPU:
 
 ```bash
 ~/.venvs/cubital-tf215-gpu/bin/python -B stress-test.py --require-gpu --median-size 5
@@ -292,7 +347,15 @@ Inside WSL2, from the project directory, use the GPU environment described in St
 
 The script runs clean inference alongside the noisy inputs. It uses 5 × 5 median filtering and writes `stress_test_1_5_10_median5_results.csv` and `stress_test_1_5_10_median5_summary.csv`.
 
-### 7. Run the clean-filter control on the GPU
+### 8. Run the clean-filter control
+
+Windows CPU:
+
+```powershell
+.\.venv\Scripts\python.exe -B stress-test.py --median-size 5 --clean-denoised-only
+```
+
+WSL2 GPU:
 
 ```bash
 ~/.venvs/cubital-tf215-gpu/bin/python -B stress-test.py --require-gpu --median-size 5 --clean-denoised-only
@@ -302,15 +365,6 @@ This adds no noise. It applies the same 5 × 5 median filter directly to clean i
 
 The full-grid and clean-control modes write separate output files. `--median-size` can select another odd kernel size; default output filenames include the selected size.
 
-### 8. GPU environment setup
-
-On Windows, the GPU workflow uses TensorFlow’s CUDA build inside WSL2; see the [official TensorFlow installation instructions](https://www.tensorflow.org/install/pip). The Windows CPU environment remains separate.
-
-The recorded GPU runs used the following environment. To create it on a machine with WSL2, an NVIDIA GPU and compatible drivers, run inside WSL2:
-
-```bash
-uv venv --python 3.10 ~/.venvs/cubital-tf215-gpu
-uv pip install --python ~/.venvs/cubital-tf215-gpu/bin/python 'tensorflow[and-cuda]==2.15.0.post1' 'numpy==1.23.5' 'opencv-python-headless==4.8.0.76' 'matplotlib==3.7.1'
-```
+Both modes also accept `--results` and `--summary` paths to write a rerun separately from the retained experiment records. The default paths replace the corresponding saved output files.
 
 `--require-gpu` stops if TensorFlow cannot use a GPU, preventing silent CPU fallback. Model inference uses the GPU; OpenCV filtering runs on the CPU. GPU memory growth is enabled and float32 precision is used with TF32 disabled.

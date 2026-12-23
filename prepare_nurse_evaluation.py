@@ -1,7 +1,8 @@
-"""Prepare and activate the 384-image nurse-based evaluation set.
+"""HISTORICAL: prepare and activate the earlier nurse-based evaluation layout.
 
-Run normally to perform matching first. Use --skip-matching only when the
-verified matching output already exists. This prepares data, not inference.
+This script can replace the current manifest with an incompatible older schema.
+See HISTORICAL.md. Execution requires --allow-historical-overwrite; the reported
+experiment uses the prepared inputs with clean_nurse_baseline.py and stress-test.py.
 """
 
 import argparse
@@ -100,7 +101,11 @@ def main():
     parser.add_argument("--data", type=Path, default=PROJECT.parent / "nurse_evaluation_384")
     parser.add_argument("--dataset", type=Path, default=PROJECT.parent / "final_dataset/final_dataset")
     parser.add_argument("--skip-matching", action="store_true")
+    parser.add_argument("--allow-historical-overwrite", action="store_true",
+                        help="Opt into the historical workflow, which replaces the active manifest with an older layout; see HISTORICAL.md.")
     args = parser.parse_args()
+    if not args.allow_historical_overwrite:
+        parser.error("Historical workflow disabled: this script can replace evaluation_set.csv with an incompatible layout. See HISTORICAL.md. Explicit archival execution requires --allow-historical-overwrite.")
     if not args.skip_matching:
         subprocess.run([sys.executable, str(PROJECT / "match_nurse_evaluation.py"), "--all-originals", "--dataset", str(args.dataset), "--output", str(args.data)], check=True)
     matching = json.loads((args.data / "matching_summary.json").read_text(encoding="utf-8"))

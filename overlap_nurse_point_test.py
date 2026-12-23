@@ -1,7 +1,8 @@
-"""Run the ROI noise point test on the active nurse-based evaluation set.
+"""HISTORICAL: earlier ROI noise point test; see HISTORICAL.md.
 
-Requires match_nurse_evaluation.py output. Fixed centroid points are scored
-YES/NO at the same model pixel for clean, noisy and paired median inputs.
+Uses earlier settings and historical helpers, including an unavailable baseline
+module. Use stress-test.py for the reported experiment. The code below is retained
+as a record of the earlier workflow.
 """
 
 import argparse

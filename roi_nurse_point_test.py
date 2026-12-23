@@ -1,7 +1,8 @@
-"""Test fixed nurse points after ROI-only noise, with and without denoising.
+"""HISTORICAL: earlier single-image ROI test; see HISTORICAL.md.
 
 Default: image 1513 / nurse muestra_0, salt-and-pepper 20%, 40%, 60%,
-five noise seeds. A hit means predicted class 2 at exactly one fixed point.
+five noise seeds. Historical helpers require an unavailable baseline module.
+Use stress-test.py for the reported 1%, 5%, 10% experiment with a 5 x 5 filter.
 """
 
 import argparse
